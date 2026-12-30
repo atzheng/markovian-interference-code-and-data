@@ -1,0 +1,55 @@
+# OPE-TD (differential TD, constant steps) under the unit-randomized design.
+defaults:
+  - _self_
+  - override hydra/job_logging: none
+
+run:
+  output_path: ???
+  n_envs: 25
+  num_trials: 2
+  n_steps: 500000
+  estimate_every_n_steps: 10000
+  seed: 42
+
+env:
+  _target_: xp_gym.environments.rideshare_pool.XPRidesharePoolDispatchEnv
+  n_cars: 300
+  n_events: ${run.n_steps}
+  savings_threshold_A: 0.2
+  savings_threshold_B: ???
+  temperature: 0.1
+
+design:
+  _target_: xp_gym.designs.design.UnitRandomizedDesign
+  p: 0.5
+
+estimators:
+  naive:
+    _target_: xp_gym.estimators.naive.NaiveEstimator
+    use_known_actions: true
+  ope:
+    _target_: xp_gym.estimators.ope_pool.PoolOPEEstimator
+    p: ${design.p}
+    chunk: ${run.estimate_every_n_steps}
+    thresholds: ["${env.savings_threshold_A}", "${env.savings_threshold_B}"]
+    use_zones: true
+    burn_in: 1500          # T_0 = 5N
+    cv_blocks: 5
+    ridges: [1.0e-8]       # OPE-LSTD: numerical stability only
+    gq_etas: [1.0e-8]
+    alphas: [0.003, 0.01, 0.03, 0.1, 0.2, 0.3, 0.5]   # gamma in the paper
+    td_betas: [0.03, 0.1, 0.3]                          # beta in the paper
+    td_sqrt: false
+
+env_params:
+  env_params:
+    max_active_trips: 2
+    # The simulator can also track counterfactual "ghost" cars; unused here.
+    max_groups: 1
+    max_ghosts_per_group: 1
+    ghost_max_lifespan: 1
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null

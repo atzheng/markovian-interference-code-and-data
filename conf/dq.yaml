@@ -1,0 +1,51 @@
+# Naive and DQ(kappa) under the unit-randomized design.
+defaults:
+  - _self_
+  - override hydra/job_logging: none
+
+run:
+  output_path: ???
+  n_envs: 25
+  num_trials: 2
+  n_steps: 500000
+  estimate_every_n_steps: 10000
+  seed: 42
+
+env:
+  _target_: xp_gym.environments.rideshare_pool.XPRidesharePoolDispatchEnv
+  n_cars: 300
+  n_events: ${run.n_steps}
+  savings_threshold_A: 0.2
+  savings_threshold_B: ???
+  temperature: 0.1
+
+design:
+  _target_: xp_gym.designs.design.UnitRandomizedDesign
+  p: 0.5
+
+estimators:
+  naive:
+    _target_: xp_gym.estimators.naive.NaiveEstimator
+    use_known_actions: true
+  lstd:
+    _target_: xp_gym.estimators.lstd_dq_pool.PoolLSTDDQEstimator
+    gamma: 1.0
+    trace_lambdas: [0.8]   # kappa in the paper
+    ridges: [1.0e-6, 1.0e-4, 1.0e-3, 1.0e-2, 0.1, 1.0, 10.0, 100.0]
+    chunk: ${run.estimate_every_n_steps}
+    thresholds: ["${env.savings_threshold_A}", "${env.savings_threshold_B}"]
+    use_zones: true
+    jackknife_blocks: 0
+
+env_params:
+  env_params:
+    max_active_trips: 2
+    # The simulator can also track counterfactual "ghost" cars; unused here.
+    max_groups: 1
+    max_ghosts_per_group: 1
+    ghost_max_lifespan: 1
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null

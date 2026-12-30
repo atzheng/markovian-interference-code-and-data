@@ -1,0 +1,11 @@
+# Tiny settings to check that the pipeline runs. The numbers are meaningless.
+results: smoke/results
+figures: smoke/figures
+truth: {n_envs: 2, n_steps: 1000, chunk: 500}
+market_balance: {n_steps: 1000, burn_in: 200}
+n_tune: 1
+overrides:
+  dq: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500
+  ope_lstd_gtd: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.ope.burn_in=200
+  ope_td: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.ope.burn_in=200
+  tsri: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.tsri.burn_in=200

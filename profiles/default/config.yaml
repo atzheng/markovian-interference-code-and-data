@@ -1,0 +1,5 @@
+# Loaded automatically by Snakemake. gpu=1 runs one simulation at a time; raise it to the
+# number of GPUs only if each job is pinned to its own device.
+cores: 4
+resources: ["gpu=1"]
+printshellcmds: true

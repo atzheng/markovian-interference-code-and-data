@@ -1,0 +1,14 @@
+# The paper's ride-hailing experiments: control savings threshold 20%, three treatments.
+control: "0.2"
+treatments: ["0.26", "0.15", "0.025"]
+
+results: results
+figures: figures
+python: uv run --no-sync python
+
+truth: {n_envs: 128, n_steps: 500000, chunk: 10000}
+market_balance: {n_steps: 500000, burn_in: 1500}
+n_tune: 10
+
+# Extra Hydra overrides per estimator job (empty: the settings in conf/, as in the paper).
+overrides: {dq: "", ope_lstd_gtd: "", ope_td: "", tsri: ""}

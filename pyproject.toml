@@ -1,0 +1,36 @@
+[project]
+name = "dq-ridehailing-experiments"
+version = "0.1.0"
+description = "Ride-hailing experiments for the Differences-in-Q (DQ) paper"
+requires-python = ">=3.10,<3.14"
+readme = "README.md"
+license = "MIT"
+dependencies = [
+    "jax>=0.5.1,<0.6",
+    "flax>=0.10.4,<0.11",
+    "chex>=0.1.89,<0.2",
+    "jaxtyping>=0.2.38,<0.3",
+    "gymnax>=0.0.8,<0.0.9",
+    "hydra-core>=1.3.2,<2",
+    "jax-tqdm>=0.4.0,<0.5",
+    "pyarrow>=21.0.0,<22",
+    "tqdm>=4.67.1,<5",
+    "pandas>=2.2.3,<3",
+    "pooch>=1.8.2,<2",
+    "funcy>=2.0,<3",
+]
+
+[dependency-groups]
+cuda = ["jax[cuda12]>=0.5.1,<0.6"]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["xp_gym", "or_gymnax"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
