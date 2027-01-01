@@ -3,11 +3,20 @@ configfile: "config.yaml"
 RES, FIG, PY = config["results"], config["figures"], config["python"]
 CONTROL, TREATMENTS = config["control"], config["treatments"]
 JOBS = ["dq", "ope_lstd_gtd", "ope_td", "tsri"]
+RENTAL = config["rental"]
+RENTAL_FIGURES = ["synthetic-distributions.pdf", "synthetic.pdf", "synthetic-high-lambda-boxplot.jpg",
+                  "synthetic-high-lambda-curve.jpg", "small-N.pdf", "N-by-delta.pdf",
+                  "rental_summary.csv"]
+
+
+def rental_args(w):
+    return " ".join(f"{k}={v}" for k, v in RENTAL[w.setting].items())
 
 
 wildcard_constraints:
     job="|".join(JOBS),
     B=r"[\d.]+",
+    setting="|".join(RENTAL),
 
 
 rule all:
@@ -15,6 +24,7 @@ rule all:
         f"{FIG}/rideshare-distributions.pdf",
         f"{FIG}/ridesharing.pdf",
         f"{RES}/market_balance.csv",
+        expand(f"{FIG}/{{f}}", f=RENTAL_FIGURES),
 
 
 # Average reward when every request uses one threshold (ground truth).
@@ -96,3 +106,58 @@ rule saved_figures:
         "Rscript scripts/plots.R saved_results saved_figures 10"
         " && cmp saved_figures/summary.csv {input.summary}"
         " && cmp saved_figures/rmse_vs_t.csv {input.rmse}"
+
+
+# ---------------------------------------------------------------- rental model (CPU, Julia)
+
+# Only the rental-model figures.
+rule rental:
+    input:
+        expand(f"{FIG}/{{f}}", f=RENTAL_FIGURES),
+
+
+# Exact ATE and the limit of each estimator.
+rule rental_truth:
+    input:
+        "rental/rental.jl",
+    output:
+        f"{RES}/rental/{{setting}}_truth.csv",
+    params:
+        args=rental_args,
+    shell:
+        "julia rental/truth.jl {output} {params.args}"
+
+
+rule rental_estimate:
+    input:
+        "rental/rental.jl",
+    output:
+        f"{RES}/rental/{{setting}}.csv",
+    params:
+        args=rental_args,
+        seeds=config["rental_seeds"],
+    threads: 4
+    shell:
+        "julia --threads={threads} rental/run.jl {output} {params.args} seeds={params.seeds}"
+
+
+rule rental_figures:
+    input:
+        expand(f"{RES}/rental/{{s}}{{x}}.csv", s=RENTAL, x=["", "_truth"]),
+    output:
+        expand(f"{FIG}/{{f}}", f=RENTAL_FIGURES),
+    shell:
+        "Rscript scripts/rental_plots.R {RES}/rental {FIG}"
+
+
+# Rebuild the rental-model figures from the shipped results (no simulation).
+rule saved_rental_figures:
+    input:
+        expand("saved_results/rental/{s}.csv.gz", s=RENTAL),
+        expand("saved_results/rental/{s}_truth.csv", s=RENTAL),
+        summary="saved_results/rental/expected_summary.csv",
+    output:
+        expand("saved_figures/{f}", f=RENTAL_FIGURES),
+    shell:
+        "Rscript scripts/rental_plots.R saved_results/rental saved_figures"
+        " && cmp saved_figures/rental_summary.csv {input.summary}"

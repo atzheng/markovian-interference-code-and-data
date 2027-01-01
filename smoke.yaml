@@ -9,3 +9,14 @@ overrides:
   ope_lstd_gtd: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.ope.burn_in=200
   ope_td: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.ope.burn_in=200
   tsri: run.n_envs=2 run.n_steps=1500 run.estimate_every_n_steps=500 estimators.tsri.burn_in=200
+rental_seeds: 3
+rental:
+  main: {T: 20000}
+  high_lambda: {T: 20000}
+  N3_v0.395: {T: 20000}
+  N4_v0.395: {T: 20000}
+  N5_v0.395: {T: 20000}
+  N10_v0.355: {T: 20000}
+  N10_v0.395: {T: 20000}
+  N10_v0.435: {T: 20000}
+  N10_v0.475: {T: 20000}
