@@ -73,7 +73,7 @@ curve <- function(s, ylim) {
 
 ggsave(file.path(fig, "synthetic-distributions.pdf"), boxplot("main", c(1.5, 2)), width = 4.6, height = 3.6)
 ggsave(file.path(fig, "synthetic.pdf"), curve("main", c(0.008, 10)), width = 5.4, height = 3.9)
-ggsave(file.path(fig, "synthetic-high-lambda-boxplot.jpg"), boxplot("high_lambda", c(0, 1.7)), width = 4, height = 3, dpi = 300)
+ggsave(file.path(fig, "synthetic-high-lambda-boxplot.jpg"), boxplot("high_lambda", c(0, 1.7)), width = 4.8, height = 3.6, dpi = 300)
 ggsave(file.path(fig, "synthetic-high-lambda-curve.jpg"), curve("high_lambda", c(0.01, 10)), width = 5.4, height = 3.8, dpi = 300)
 
 # ------------------------------------------------------------------ small N
