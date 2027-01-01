@@ -1,56 +1,78 @@
 # Experiments for the Differences-in-Q (DQ) paper
 
-Two sets of experiments: the ride-hailing simulator, described first, and the
-[rental model](#rental-model).
+Code and saved results for the paper's two sets of experiments:
 
-The ride-hailing part reproduces the ride-hailing section of the paper (the ride-hailing figure and its appendix): one
-control policy (savings threshold 20%), three treatments (26%, 15%, 2.5%), and the Naive, TSRI-1,
-TSRI-2, OPE-LSTD, OPE-GTD, OPE-TD and DQ estimators.
+| Paper | Content | Files | Section |
+|---|---|---|---|
+| Figure 3 | Rental model, N = 5000, lambda = 1 | `synthetic-distributions.pdf`, `synthetic.pdf` | [Rental model](#rental-model) |
+| Figure 4 | Ride-hailing simulator | `rideshare-distributions.pdf`, `ridesharing.pdf` | [Ride-hailing](#ride-hailing) |
+| Figure 6 | Rental model, N = 5000, lambda = 10 | `synthetic-high-lambda-boxplot.jpg`, `synthetic-high-lambda-curve.jpg` | [Rental model](#rental-model) |
+| Figure 7 | Rental model, RMSE for N = 3 to 10 | `small-N.pdf` | [Rental model](#rental-model) |
+| Figure 8 | Rental model, RMSE for varying delta | `N-by-delta.pdf` | [Rental model](#rental-model) |
 
-**Not included:** the plug-in variance study.
+**Not included:** the plug-in variance study (Figure 5). Figures 1 and 2 are diagrams.
 
 ## Setup
 
-- [uv](https://docs.astral.sh/uv/): `uv sync` for CPU, `uv sync --group cuda` for an NVIDIA GPU
-- R with `ggplot2`, `dplyr`, `tidyr`, `readr`, `purrr`, and the DejaVu Sans font
-- Snakemake, run through uv below; no install needed
+Both sets of experiments use:
 
-The trip data and travel-time matrix (about 220 MB) download automatically on first use.
+- [uv](https://docs.astral.sh/uv/), which also runs Snakemake (no install needed)
+- R with `ggplot2`, `dplyr`, `tidyr`, `readr` and `purrr`
 
-## Rebuild the published figures from saved results
-
-```bash
-uvx --python 3.12 snakemake==9.27.2 saved_figures
-```
-
-Takes about 15 seconds, needs no GPU, and writes to `saved_figures/`. The job fails if the summary
-or RMSE table differs from the published one.
-
-## Rerun the experiments
+Each section lists what else it needs. To rebuild every figure from the saved results, in under a
+minute and without a GPU:
 
 ```bash
-uvx --python 3.12 snakemake==9.27.2 -n    # show the plan
-uvx --python 3.12 snakemake==9.27.2       # run everything, rental model included
+uvx --python 3.12 snakemake==9.27.2 saved_figures saved_rental_figures
 ```
 
-Results go to `results/` and figures to `figures/`. The published runs used one NVIDIA A100 per job.
-Simulations run one at a time by default (`profiles/default/config.yaml`).
+Figures are written to `saved_figures/`. Each job fails if its summary tables are not byte-identical
+to the saved ones. For ride-hailing this can happen from rounding alone; see its
+[notes](#ride-hailing-notes).
+
+To rerun everything, leave out the target (add `-n` to see the plan first). Results go to `results/`
+and figures to `figures/`:
+
+```bash
+uvx --python 3.12 snakemake==9.27.2
+```
+
+To check the whole pipeline at toy size on a CPU, after the setup in both sections (a few minutes;
+the numbers are meaningless):
+
+```bash
+JAX_PLATFORMS=cpu uvx --python 3.12 snakemake==9.27.2 --configfile smoke.yaml --resources gpu=4
+```
+
+Run sizes are in `config.yaml`.
+
+## Ride-hailing
+
+**Figure 4**: a simulator of Manhattan ride-hailing with one control policy (savings threshold 20%),
+three treatments (26%, 15%, 2.5%), and the Naive, TSRI-1, TSRI-2, OPE-LSTD, OPE-GTD, OPE-TD and DQ
+estimators.
+
+**Also needs:** `uv sync` for CPU or `uv sync --group cuda` for an NVIDIA GPU, and the DejaVu Sans
+font. The trip data and travel-time matrix (about 220 MB) download automatically on first use.
+
+```bash
+uvx --python 3.12 snakemake==9.27.2 saved_figures    # from saved results, about 15 seconds
+uvx --python 3.12 snakemake==9.27.2 figures          # rerun the simulations
+```
+
+The published runs used one NVIDIA A100 per job. Simulations run one at a time by default
+(`profiles/default/config.yaml`). Estimator settings are in `conf/`.
 
 | Rule | Runs | What it does |
 |---|---|---|
 | `truth` | 4 | Average reward under each threshold: 128 simulations of 500,000 requests |
-| `market_balance` | 1 | Measures lambda/mu for the two-sided design |
+| `market_balance` | 1 | Measures lambda/mu for the two-sided design (recorded in `conf/tsri.yaml`; run only with the full rerun) |
 | `estimate` | 12 | 4 estimator jobs x 3 treatments: 50 trajectories of 500,000 requests |
-| `ate`, `figures` | 1 each | Combine the results and draw the figures |
+| `ate`, `figures` | 1 each | Combine the results and draw the figure |
 
-Estimator settings are in `conf/`, run sizes in `config.yaml`.
-
-## Checks
+### Checks
 
 ```bash
-# whole pipeline at toy size on a CPU, a few minutes; the numbers are meaningless
-JAX_PLATFORMS=cpu uvx --python 3.12 snakemake==9.27.2 --configfile smoke.yaml --resources gpu=4
-
 # start of two trajectories against the saved results, a minute or two each
 JAX_PLATFORMS=cpu uv run --no-sync python scripts/check_simulator.py dq 0.025
 JAX_PLATFORMS=cpu uv run --no-sync python scripts/check_simulator.py ope_td 0.025 --checkpoint 2
@@ -58,8 +80,12 @@ JAX_PLATFORMS=cpu uv run --no-sync python scripts/check_simulator.py ope_td 0.02
 JAX_PLATFORMS=cpu uv run --no-sync pytest
 ```
 
-## Notes
+### Ride-hailing notes
 
+- **Table check.** On some machines (seen on macOS) `saved_figures` fails because the tables differ
+  from the saved ones in the last digit (relative difference about 1e-16), and Snakemake then deletes
+  the figures. To draw them without the check, run
+  `Rscript scripts/plots.R saved_results saved_figures 10`.
 - **Exact repeatability.** Seeds are fixed, but full reruns may not match the saved numbers digit
   for digit: small floating-point differences between devices can change a dispatch decision and
   then the rest of the trajectory. The saved OPE-TD run at treatment 26% already follows different
@@ -70,41 +96,49 @@ JAX_PLATFORMS=cpu uv run --no-sync pytest
   lists the tuning error of every candidate in every experiment.
 - **True effects.** `saved_results/ate.csv` holds the published values, not the raw truth runs. A
   full rerun recomputes them.
-- **Names.** The figures label DQ(kappa) as `LSTD-DQ(λ)`.
+- **Names.** The figure labels DQ(kappa) as `LSTD-DQ(λ)`.
 
 ## Rental model
 
-The stylized rental market of Johari et al. (2022): the N = 5000 example (lambda = 1 in the main
-text, lambda = 10 in the appendix) and the small-N comparison of Naive, OPE and DQ. Needs
-[Julia](https://julialang.org) 1.10 or later (standard library only, nothing to install) and the R
-packages above. No GPU.
+**Figures 3, 6, 7 and 8**: the stylized rental market of Johari et al. (2022), a birth-death chain on
+the number of available listings. Figures 3 and 6 compare the Naive, TSRI-1, TSRI-2, OPE-LSTD, OPE-TD
+and DQ estimators; Figures 7 and 8 compare Naive, OPE-LSTD and DQ.
+
+**Also needs:** [Julia](https://julialang.org) 1.10 or later (standard library only, nothing to
+install). No GPU and no `uv sync`.
 
 ```bash
-uvx --python 3.12 snakemake==9.27.2 saved_rental_figures   # figures from saved results, seconds
+uvx --python 3.12 snakemake==9.27.2 saved_rental_figures   # from saved results, seconds
 uvx --python 3.12 snakemake==9.27.2 rental                 # rerun, a few minutes on 4 cores
-julia --threads=4 rental/test.jl                           # checks
 ```
 
-| Figure | Settings in `config.yaml` |
-|---|---|
-| `synthetic-distributions.pdf`, `synthetic.pdf` | `main` |
-| `synthetic-high-lambda-boxplot.jpg`, `synthetic-high-lambda-curve.jpg` | `high_lambda` |
-| `small-N.pdf` | `N3_v0.395`, `N4_v0.395`, `N5_v0.395`, `N10_v0.395` |
-| `N-by-delta.pdf` | the four `N10_*` settings |
+| Figure | Settings in `config.yaml` | What varies |
+|---|---|---|
+| 3 | `main` | |
+| 6 | `high_lambda` | |
+| 7 | `N3_v0.395`, `N4_v0.395`, `N5_v0.395`, `N10_v0.395` | Number of listings N |
+| 8 | `N10_v0.355`, `N10_v0.395`, `N10_v0.435`, `N10_v0.475` | Treatment utility, and so delta |
 
-`rental_summary.csv` lists the final estimates, their errors, and the limit of each estimator.
+Each setting has 100 trajectories. `rental_summary.csv` lists the final estimates, their errors, and
+the limit of each estimator.
 
-- **New runs.** This is a faster rewrite of the original code, and the saved results are its
-  output, so the figures are not digit-for-digit copies of earlier versions.
+### Checks
+
+```bash
+julia --threads=4 rental/test.jl    # under a minute
+```
+
+### Rental model notes
+
 - **Time.** One step is one event of the uniformized chain, which has N (lambda + mu) events per unit
-  of the continuous time used by Johari et al. `main` runs 10^8 steps = 10^4 time units;
-  `high_lambda` runs 10^7 steps, about 180 time units. The N = 5000 figures show continuous time,
-  the small-N figures show steps.
-- **True effects** come from the exact stationary distribution on all states 0..N.
-- **delta** on the panels is the increase in the probability that an arriving customer rents when
-  all listings are available. The largest total variation distance between the treatment and control
-  transitions (`delta_tv`) is lambda / (lambda + mu) times this: half of it when lambda = mu.
+  of the continuous time used by Johari et al. Figure 3 runs 10^8 steps = 10^4 time units; Figure 6
+  runs 10^7 steps, about 180 time units. Figures 3 and 6 show continuous time, Figures 7 and 8 show
+  steps.
 - **N** is the number of listings; the chain has N + 1 states, 0..N.
+- **delta** is the increase in the probability that an arriving customer rents when all listings are
+  available. The largest total variation distance between the treatment and control transitions
+  (`delta_tv`) is lambda / (lambda + mu) times this: half of it when lambda = mu.
+- **True effects** come from the exact stationary distribution on all states 0..N.
 - **Limits** are exact except for TSRI, which uses the fluid approximation (error O(1/N)).
 - **Undefined estimates.** Where a short trajectory makes the LSTD system singular, the estimate is
   counted as 0.
@@ -112,7 +146,11 @@ julia --threads=4 rental/test.jl                           # checks
 
 ## Layout
 
-`or_gymnax/` is the simulator (copied unchanged from `atzheng/or-gymnax`, commit `5c5d050`).
-`xp_gym/` holds the designs and estimators (from `atzheng/xp_gym`, commit `33d1ce4`, trimmed to what
-these experiments use). `saved_results/` holds the published runs, trimmed to the columns used here.
-`rental/` holds the rental model, its estimators and tests.
+| Path | Used by | Content |
+|---|---|---|
+| `or_gymnax/` | Ride-hailing | Simulator, copied unchanged from `atzheng/or-gymnax`, commit `5c5d050` |
+| `xp_gym/` | Ride-hailing | Designs and estimators, from `atzheng/xp_gym`, commit `33d1ce4`, trimmed to what these experiments use |
+| `conf/`, `tests/` | Ride-hailing | Estimator settings, tests |
+| `rental/` | Rental model | Simulator, estimators, exact limits and tests |
+| `scripts/` | Both | `rental_plots.R` draws the rental-model figures; the rest is for ride-hailing |
+| `saved_results/` | Both | Saved runs, trimmed to the columns used here; rental model in `saved_results/rental/` |
