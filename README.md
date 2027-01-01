@@ -26,9 +26,8 @@ minute and without a GPU:
 uvx --python 3.12 snakemake==9.27.2 saved_figures saved_rental_figures
 ```
 
-Figures are written to `saved_figures/`. Each job fails if its summary tables are not byte-identical
-to the saved ones. For ride-hailing this can happen from rounding alone; see its
-[notes](#ride-hailing-notes).
+Figures are written to `saved_figures/`. Each job fails if its summary tables differ
+from the saved ones by more than rounding.
 
 To rerun everything, leave out the target (add `-n` to see the plan first). Results go to `results/`
 and figures to `figures/`:
@@ -80,12 +79,8 @@ JAX_PLATFORMS=cpu uv run --no-sync python scripts/check_simulator.py ope_td 0.02
 JAX_PLATFORMS=cpu uv run --no-sync pytest
 ```
 
-### Ride-hailing notes
+### Notes
 
-- **Table check.** On some machines (seen on macOS) `saved_figures` fails because the tables differ
-  from the saved ones in the last digit (relative difference about 1e-16), and Snakemake then deletes
-  the figures. To draw them without the check, run
-  `Rscript scripts/plots.R saved_results saved_figures 10`.
 - **Exact repeatability.** Seeds are fixed, but full reruns may not match the saved numbers digit
   for digit: small floating-point differences between devices can change a dispatch decision and
   then the rest of the trajectory. The saved OPE-TD run at treatment 26% already follows different
@@ -128,7 +123,7 @@ the limit of each estimator.
 julia --threads=4 rental/test.jl    # under a minute
 ```
 
-### Rental model notes
+### Notes
 
 - **Time.** One step is one event of the uniformized chain, which has N (lambda + mu) events per unit
   of the continuous time used by Johari et al. Figure 3 runs 10^8 steps = 10^4 time units; Figure 6
