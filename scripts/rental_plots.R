@@ -2,6 +2,8 @@
 #
 # usage: Rscript scripts/rental_plots.R <results_dir> <figures_dir>
 #
+# Time is continuous time, as in Johari et al.: steps / (N (lambda + mu)), with mu = 1.
+#
 # <results_dir> holds {setting}.csv[.gz] (seed, t, estimator, estimate) and {setting}_truth.csv.
 suppressPackageStartupMessages({
   library(ggplot2); library(dplyr); library(tidyr); library(readr); library(purrr)
@@ -20,11 +22,11 @@ runs <- map_dfr(set_names(settings), function(s) {
   if (!file.exists(path)) path <- paste0(path, ".gz")
   read_csv(path, col_types = "iicd", na = c("", "NA", "NaN"))
 }, .id = "setting") |>
-  inner_join(select(truth, setting, N, ate), by = "setting") |>
+  inner_join(transmute(truth, setting, N, ate, rate = N * (lam + 1)), by = "setting") |>
   mutate(missing = is.na(estimate), estimate = coalesce(estimate, 0))   # singular system: report 0
 
 curves <- runs |>
-  group_by(setting, N, ate, estimator, t) |>
+  group_by(setting, N, ate, rate, estimator, t) |>
   summarise(n = n(), mean = mean(estimate), sd = sd(estimate), missing = mean(missing),
             rmse = sqrt(mean((estimate - ate)^2)),
             se = sd((estimate - ate)^2) / sqrt(n()) / (2 * rmse), .groups = "drop")
@@ -60,13 +62,13 @@ boxplot <- function(s, ylim) {
 
 curve <- function(s, ylim) {
   curves |>
-    filter(setting == s, t >= N) |>
+    filter(setting == s, t >= rate) |>
     mutate(estimator = factor(estimator, est)) |>
-    ggplot(aes(t / N, rmse / ate, color = estimator, fill = estimator)) +
+    ggplot(aes(t / rate, rmse / ate, color = estimator, fill = estimator)) +
     geom_ribbon(aes(ymin = pmax(rmse - 2 * se, 1e-9) / ate, ymax = (rmse + 2 * se) / ate), alpha = 0.1, color = NA) +
     geom_line() + scale_x_log10() + scale_y_log10() + coord_cartesian(ylim = ylim) +
     scale_color_manual(values = pal) + scale_fill_manual(values = pal) +
-    labs(x = "t/N", y = "Rel. RMSE", color = NULL, fill = NULL) + theme_minimal()
+    labs(x = "Time", y = "Rel. RMSE", color = NULL, fill = NULL) + theme_minimal()
 }
 
 ggsave(file.path(fig, "synthetic-distributions.pdf"), boxplot("main", c(1.5, 2)), width = 4.6, height = 3.6)

@@ -96,7 +96,10 @@ julia --threads=4 rental/test.jl                           # checks
 
 - **New runs.** This is a faster rewrite of the original code, and the saved results are its
   output, so the figures are not digit-for-digit copies of earlier versions.
-- **Horizon.** T follows the text of the paper: 10^4 N steps for `main`, 10^3 N for `high_lambda`.
+- **Time.** One step is one event of the uniformized chain, which has N (lambda + mu) events per unit
+  of the continuous time used by Johari et al. `main` runs 10^8 steps = 10^4 time units;
+  `high_lambda` runs 10^7 steps, about 180 time units. The N = 5000 figures show continuous time,
+  the small-N figures show steps.
 - **True effects** come from the exact stationary distribution on all states 0..N.
 - **delta** on the panels is the increase in the probability that an arriving customer rents when
   all listings are available. The largest total variation distance between the treatment and control

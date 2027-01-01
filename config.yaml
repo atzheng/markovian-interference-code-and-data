@@ -14,12 +14,12 @@ n_tune: 10
 overrides: {dq: "", ope_lstd_gtd: "", ope_td: "", tsri: ""}
 
 # Rental-model experiments (no GPU).  One step is one event; T is the number of steps per
-# trajectory after a burn-in of 5N.  v0, v1: average utility under control and treatment.
+# trajectory after a burn-in of 5N steps.  Steps = N (lam + mu) x continuous time, with mu = 1.  v0, v1: average utility under control and treatment.
 # alpha_dq, alpha_ope: ridge penalties of the LSTD estimators (0: none).
 rental_seeds: 100
 rental:
-  main:        {N: 5000, lam: 1, v0: 0.315, v1: 0.3937, T: 50000000, alpha_dq: 0.1, alpha_ope: 0, two_sided: true, td: true}
-  high_lambda: {N: 5000, lam: 10, v0: 0.315, v1: 0.3937, T: 5000000, alpha_dq: 0.1, alpha_ope: 0, two_sided: true, td: true}
+  main:        {N: 5000, lam: 1, v0: 0.315, v1: 0.3937, T: 100000000, alpha_dq: 0.1, alpha_ope: 0, two_sided: true, td: true}
+  high_lambda: {N: 5000, lam: 10, v0: 0.315, v1: 0.3937, T: 10000000, alpha_dq: 0.1, alpha_ope: 0, two_sided: true, td: true}
   N3_v0.395:   {N: 3, lam: 1, v0: 0.315, v1: 0.395, T: 5000000, alpha_dq: 1.0e-7, alpha_ope: 1.0e-7, two_sided: false, td: false}
   N4_v0.395:   {N: 4, lam: 1, v0: 0.315, v1: 0.395, T: 5000000, alpha_dq: 1.0e-7, alpha_ope: 1.0e-7, two_sided: false, td: false}
   N5_v0.395:   {N: 5, lam: 1, v0: 0.315, v1: 0.395, T: 5000000, alpha_dq: 1.0e-7, alpha_ope: 1.0e-7, two_sided: false, td: false}
