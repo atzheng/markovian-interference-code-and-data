@@ -1,10 +1,13 @@
-# Ride-hailing experiments for the Differences-in-Q (DQ) paper
+# Experiments for the Differences-in-Q (DQ) paper
 
-Reproduces the ride-hailing section of the paper (the ride-hailing figure and its appendix): one
+Two sets of experiments: the ride-hailing simulator, described first, and the
+[rental model](#rental-model).
+
+The ride-hailing part reproduces the ride-hailing section of the paper (the ride-hailing figure and its appendix): one
 control policy (savings threshold 20%), three treatments (26%, 15%, 2.5%), and the Naive, TSRI-1,
 TSRI-2, OPE-LSTD, OPE-GTD, OPE-TD and DQ estimators.
 
-**Not included:** the rental-model experiments and the plug-in variance study.
+**Not included:** the plug-in variance study.
 
 ## Setup
 
@@ -27,7 +30,7 @@ or RMSE table differs from the published one.
 
 ```bash
 uvx --python 3.12 snakemake==9.27.2 -n    # show the plan
-uvx --python 3.12 snakemake==9.27.2       # run everything
+uvx --python 3.12 snakemake==9.27.2       # run everything, rental model included
 ```
 
 Results go to `results/` and figures to `figures/`. The published runs used one NVIDIA A100 per job.
@@ -69,8 +72,47 @@ JAX_PLATFORMS=cpu uv run --no-sync pytest
   full rerun recomputes them.
 - **Names.** The figures label DQ(kappa) as `LSTD-DQ(λ)`.
 
+## Rental model
+
+The stylized rental market of Johari et al. (2022): the N = 5000 example (lambda = 1 in the main
+text, lambda = 10 in the appendix) and the small-N comparison of Naive, OPE and DQ. Needs
+[Julia](https://julialang.org) 1.10 or later (standard library only, nothing to install) and the R
+packages above. No GPU.
+
+```bash
+uvx --python 3.12 snakemake==9.27.2 saved_rental_figures   # figures from saved results, seconds
+uvx --python 3.12 snakemake==9.27.2 rental                 # rerun, a few minutes on 4 cores
+julia --threads=4 rental/test.jl                           # checks
+```
+
+| Figure | Settings in `config.yaml` |
+|---|---|
+| `synthetic-distributions.pdf`, `synthetic.pdf` | `main` |
+| `synthetic-high-lambda-boxplot.jpg`, `synthetic-high-lambda-curve.jpg` | `high_lambda` |
+| `small-N.pdf` | `N3_v0.395`, `N4_v0.395`, `N5_v0.395`, `N10_v0.395` |
+| `N-by-delta.pdf` | the four `N10_*` settings |
+
+`rental_summary.csv` lists the final estimates, their errors, and the limit of each estimator.
+
+- **New runs.** This is a faster rewrite of the original code, and the saved results are its
+  output, so the figures are not digit-for-digit copies of earlier versions.
+- **Time.** One step is one event of the uniformized chain, which has N (lambda + mu) events per unit
+  of the continuous time used by Johari et al. `main` runs 10^8 steps = 10^4 time units;
+  `high_lambda` runs 10^7 steps, about 180 time units. The N = 5000 figures show continuous time,
+  the small-N figures show steps.
+- **True effects** come from the exact stationary distribution on all states 0..N.
+- **delta** on the panels is the increase in the probability that an arriving customer rents when
+  all listings are available. The largest total variation distance between the treatment and control
+  transitions (`delta_tv`) is lambda / (lambda + mu) times this: half of it when lambda = mu.
+- **N** is the number of listings; the chain has N + 1 states, 0..N.
+- **Limits** are exact except for TSRI, which uses the fluid approximation (error O(1/N)).
+- **Undefined estimates.** Where a short trajectory makes the LSTD system singular, the estimate is
+  counted as 0.
+- **Shared seeds.** All settings use seeds 1 to 100, so errors are correlated across panels.
+
 ## Layout
 
 `or_gymnax/` is the simulator (copied unchanged from `atzheng/or-gymnax`, commit `5c5d050`).
 `xp_gym/` holds the designs and estimators (from `atzheng/xp_gym`, commit `33d1ce4`, trimmed to what
 these experiments use). `saved_results/` holds the published runs, trimmed to the columns used here.
+`rental/` holds the rental model, its estimators and tests.
