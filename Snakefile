@@ -104,8 +104,8 @@ rule saved_figures:
                                        "summary.csv", "rmse_vs_t.csv", "tuning.csv"]),
     shell:
         "Rscript scripts/plots.R saved_results saved_figures 10"
-        " && cmp saved_figures/summary.csv {input.summary}"
-        " && cmp saved_figures/rmse_vs_t.csv {input.rmse}"
+        " && Rscript scripts/compare_tables.R saved_figures/summary.csv {input.summary}"
+        " && Rscript scripts/compare_tables.R saved_figures/rmse_vs_t.csv {input.rmse}"
 
 
 # ---------------------------------------------------------------- rental model (CPU, Julia)
@@ -160,4 +160,4 @@ rule saved_rental_figures:
         expand("saved_figures/{f}", f=RENTAL_FIGURES),
     shell:
         "Rscript scripts/rental_plots.R saved_results/rental saved_figures"
-        " && cmp saved_figures/rental_summary.csv {input.summary}"
+        " && Rscript scripts/compare_tables.R saved_figures/rental_summary.csv {input.summary}"
