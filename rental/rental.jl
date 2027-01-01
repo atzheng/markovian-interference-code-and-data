@@ -45,7 +45,10 @@ function limits(m::Rental)
     (ate = rho1'd1 - rho0'd0,
      naive = rho' * (d1 - d0),
      dq = rho' * (d1 - d0 + P(d1, u1) - P(d0, u0)),
-     delta = maximum(abs, d1 - d0),           # max_s d_TV(P1(s, .), P0(s, .))
+     # increase in an arriving customer's rental probability when all listings are available,
+     # and the resulting max_s d_TV(P1(s, .), P0(s, .)) = lam / (lam + mu) * delta
+     delta = m.v[2] / (1 + m.v[2]) - m.v[1] / (1 + m.v[1]),
+     delta_tv = maximum(abs, d1 - d0),
      log10_occupancy_ratio = maximum(maximum(l - log_rhos[3]) for l in log_rhos[1:2]) / log(10))
 end
 

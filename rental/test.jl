@@ -21,6 +21,8 @@ end
         x = limits(m)
         @test x.ate ≈ solve(P1, d1)[2] - solve(P0, d0)[2] rtol = 1e-8
         @test x.dq ≈ rho' * (d1 + P1 * V - d0 - P0 * V) rtol = 1e-8
+        @test x.delta_tv ≈ maximum(sum(abs, P1 - P0; dims = 2)) / 2 rtol = 1e-8
+        @test x.delta_tv ≈ m.lam / (m.lam + m.mu) * x.delta rtol = 1e-8
         @test x.naive ≈ rho' * (d1 - d0) rtol = 1e-8
     end
     # value stored with the original experiments (taus.csv)

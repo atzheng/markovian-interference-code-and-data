@@ -98,8 +98,10 @@ julia --threads=4 rental/test.jl                           # checks
   output, so the figures are not digit-for-digit copies of earlier versions.
 - **Horizon.** T follows the text of the paper: 10^4 N steps for `main`, 10^3 N for `high_lambda`.
 - **True effects** come from the exact stationary distribution on all states 0..N.
-- **delta** on the panels is the largest total variation distance between the treatment and control
-  transitions, over states.
+- **delta** on the panels is the increase in the probability that an arriving customer rents when
+  all listings are available. The largest total variation distance between the treatment and control
+  transitions (`delta_tv`) is lambda / (lambda + mu) times this: half of it when lambda = mu.
+- **N** is the number of listings; the chain has N + 1 states, 0..N.
 - **Limits** are exact except for TSRI, which uses the fluid approximation (error O(1/N)).
 - **Undefined estimates.** Where a short trajectory makes the LSTD system singular, the estimate is
   counted as 0.
