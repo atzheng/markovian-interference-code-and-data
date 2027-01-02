@@ -9,3 +9,4 @@ __pycache__/
 /saved_figures/
 /logs/
 Rplots.pdf
+/inference_check/distribution.pdf

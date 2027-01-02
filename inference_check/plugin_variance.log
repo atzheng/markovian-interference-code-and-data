@@ -1,0 +1,7 @@
+states=10 T=50000 trials=1000 seed=0
+std of DQ: simulated 0.004327, plug-in 0.004340, theoretical 0.004343
+coverage of nominal 80% interval: 0.801
+coverage of nominal 90% interval: 0.893
+coverage of nominal 95% interval: 0.947
+coverage of nominal 98% interval: 0.981
+range of standardized values: [-2.87, 2.99]
